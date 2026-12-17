@@ -27,20 +27,33 @@ This builds the plugin under `bin/` and installs it in the current user's Terraf
 
 Use `colab-auth` on a trusted machine with a browser. It requests only [the Colab scope](https://developers.google.com/colab/api/reference/rest/v1beta/runtimes/create) (`https://www.googleapis.com/auth/colaboratory`). It uses Google's [Desktop OAuth flow](https://developers.google.com/identity/protocols/oauth2/native-app) with PKCE and a temporary loopback listener. It works independently of gcloud and leaves existing credentials in place.
 
-1. Enable the [Colab API](https://console.cloud.google.com/apis/library/colaboratory.googleapis.com) in the project you want to use for API quota. Configure the OAuth consent screen and add your account as a test user if applicable. Create a dedicated [Desktop app OAuth client](https://console.cloud.google.com/auth/clients) and download its JSON outside the repository. The example uses `$HOME/Downloads/desktop-client.json`.
-2. From the repository root, run the following commands.
+#### Set up Personal mode for one Google account
+
+For a single-user Coder deployment, choose [Google's Personal mode](https://support.google.com/cloud/answer/15544987). Only the account that creates the app can authorize it. You can skip publishing and OAuth verification, and the seven-day refresh token limit for test users does not apply.
+
+1. Sign in with **the Google account that owns your Colab units** and open [Personal mode setup](https://console.cloud.google.com/auth/overview/personal).
+2. Select an existing Personal mode project or create a new one. [Google makes this choice permanent](https://support.google.com/cloud/answer/15549945). If your current project already uses External or Internal mode, create a separate project for Personal mode.
+3. Choose **Desktop app** as the application type, accept the terms and select **Continue**.
+4. In the confirmation dialog, select **Download JSON** before closing it. Save the OAuth client file outside the repository. The example below uses `$HOME/Downloads/desktop-client.json`.
+5. Open the [Colab API](https://console.cloud.google.com/apis/library/colaboratory.googleapis.com), confirm the Personal mode project is selected and click **Enable** if needed. This project supplies the API quota.
+
+**Keeping an External project.** You can also use a [Desktop app OAuth client](https://console.cloud.google.com/auth/clients) from an External project with the Colab API enabled. In **Testing**, add your account as a test user and expect [the refresh token to expire after seven days](https://developers.google.com/identity/protocols/oauth2#expiration). To remove that limit, select **Publish app** under [Audience](https://console.cloud.google.com/auth/audience) and sign in again after the status changes to **In production**.
+
+#### Generate credentials with colab-auth
+
+1. From the repository root, run the following commands.
 
    ```sh
    make auth
    ./bin/colab-auth --client-id-file "$HOME/Downloads/desktop-client.json"
    ```
 
-3. Open the printed URL in a trusted browser on the same machine within ten minutes. Choose the account that owns your Colab units and approve access. The browser redirects to `127.0.0.1`. Check the terminal for the final result.
-4. The utility checks that both the initial and refreshed access tokens report exactly the Colab scope. It writes refreshable Application Default Credentials (ADC) to `$HOME/.config/colab/colab-adc.json` with private permissions on Unix. The OAuth client's project ID becomes the quota project. To choose another destination, supply `--output /secure/path/colab-adc.json`. Existing files are never overwritten.
+2. Open the printed URL in a trusted browser on the same machine within ten minutes. Choose the account that owns your Colab units and approve access. The browser redirects to `127.0.0.1`. Check the terminal for the final result.
+3. The utility checks that both the initial and refreshed access tokens report exactly the Colab scope. It writes refreshable Application Default Credentials (ADC) to `$HOME/.config/colab/colab-adc.json` with private permissions on Unix. The OAuth client's project ID becomes the quota project. To choose another destination, supply `--output /secure/path/colab-adc.json`. Existing files are never overwritten.
 
 **Browser on another machine.** You can run the utility locally and securely transfer the generated ADC to the provisioner. Alternatively, forward a loopback port from the browser machine with `ssh -L 127.0.0.1:8765:127.0.0.1:8765 user@remote-host`. In that remote shell, run the command above with `--port 8765` and the remote path to the Desktop client JSON. Keep the tunnel open through login. Keep the callback private.
 
-**Token lifetime.** For an external OAuth app in Testing, [Google expires refresh tokens after seven days](https://developers.google.com/identity/protocols/oauth2#expiration) for this scope. Plan for reauthorization or configure the appropriate publishing status before relying on unattended builds.
+**Switching projects.** Run `colab-auth` with the new project's Desktop client JSON and a fresh output path. Update the provisioner's secret and clear any `GOOGLE_CLOUD_QUOTA_PROJECT` override pointing to the old project. Run the discovery check below before starting a workspace.
 
 ### Use the generated credentials
 
