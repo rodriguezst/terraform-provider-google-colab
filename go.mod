@@ -1,4 +1,4 @@
-module github.com/rodriguezst/terraform-provider-colab
+module github.com/rodriguezst/terraform-provider-google-colab
 
 go 1.26.0
 

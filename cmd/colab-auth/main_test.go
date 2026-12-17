@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rodriguezst/terraform-provider-colab/internal/colab"
+	"github.com/rodriguezst/terraform-provider-google-colab/internal/colab"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 	api "google.golang.org/api/colaboratory/v1beta"

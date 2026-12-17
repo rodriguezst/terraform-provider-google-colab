@@ -6,7 +6,7 @@ terraform {
       version = "~> 2.20"
     }
     colab = {
-      source  = "rodriguezst/colab"
+      source  = "rodriguezst/google-colab"
       version = "0.1.0"
     }
   }

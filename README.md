@@ -27,9 +27,9 @@ Use `amd64` for x86-64 or `arm64` for AArch64. Tag builds use the version after 
 **Provider.** Choose the architecture of the Coder provisioner running Terraform. As the Terraform user, copy the ZIP intact into the default filesystem mirror. This example installs version `0.1.0` on AMD64.
 
 ```sh
-mirror="$HOME/.terraform.d/plugins/registry.terraform.io/rodriguezst/colab"
+mirror="$HOME/.terraform.d/plugins/registry.terraform.io/rodriguezst/google-colab"
 mkdir -p "$mirror"
-cp terraform-provider-colab_0.1.0_linux_amd64.zip "$mirror/"
+cp terraform-provider-google-colab_0.1.0_linux_amd64.zip "$mirror/"
 ```
 
 **Auth utility.** Choose the architecture of the machine where you sign in. From the repository root, extract the tarball and skip `make auth` in the login instructions. This example uses ARM64.
@@ -42,7 +42,7 @@ tar -xzf colab-auth_0.1.0_linux_arm64.tar.gz -C bin
 
 ## Install from source
 
-Use Go 1.26+, Terraform 1.11+ and Make. The examples use the local source address `rodriguezst/colab` and version `0.1.0`. No registry publication is required.
+Use Go 1.26+, Terraform 1.11+ and Make. The examples pin `rodriguezst/google-colab` at version `0.1.0` and use the local name `colab` so Terraform resolves `colab_runtime` and `colab_account` automatically. The filesystem mirror uses the same source address as a future Registry release. No registry publication is required.
 
 ```sh
 make test
@@ -167,7 +167,7 @@ terraform {
   required_version = ">= 1.11.0"
   required_providers {
     colab = {
-      source  = "rodriguezst/colab"
+      source  = "rodriguezst/google-colab"
       version = "0.1.0"
     }
   }

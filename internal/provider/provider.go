@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/rodriguezst/terraform-provider-colab/internal/colab"
+	"github.com/rodriguezst/terraform-provider-google-colab/internal/colab"
 )
 
 type colabProvider struct{ version string }

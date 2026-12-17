@@ -1,7 +1,7 @@
 terraform {
   required_providers {
     colab = {
-      source  = "rodriguezst/colab"
+      source  = "rodriguezst/google-colab"
       version = "0.1.0"
     }
   }

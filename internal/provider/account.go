@@ -6,7 +6,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/rodriguezst/terraform-provider-colab/internal/colab"
+	"github.com/rodriguezst/terraform-provider-google-colab/internal/colab"
 )
 
 type accountDataSource struct{ client *colab.Client }

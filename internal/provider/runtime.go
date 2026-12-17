@@ -12,8 +12,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/rodriguezst/terraform-provider-colab/internal/colab"
-	"github.com/rodriguezst/terraform-provider-colab/internal/jupyter"
+	"github.com/rodriguezst/terraform-provider-google-colab/internal/colab"
+	"github.com/rodriguezst/terraform-provider-google-colab/internal/jupyter"
 	api "google.golang.org/api/colaboratory/v1beta"
 )
 
