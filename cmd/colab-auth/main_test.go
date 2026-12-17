@@ -50,6 +50,7 @@ func TestLogin(t *testing.T) {
 		name, grant, refresh, wantErr string
 	}{
 		{"success", scope, scope, ""},
+		{"manual", scope, scope, ""},
 		{"denied", "", "", "denied"},
 		{"exchange failed", "", "", "exchange failed"},
 		{"no refresh token", scope, "", "no refresh token"},
@@ -108,7 +109,15 @@ func TestLogin(t *testing.T) {
 				return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(string(data)))}, nil
 			})}
 			ctx = context.WithValue(ctx, oauth2.HTTPClient, client)
+			var input io.Reader
+			var paste strings.Reader
+			if tc.name == "manual" {
+				input = &paste
+			}
 			terminal := browser(func(message string) {
+				if input != nil && (message == "\n" || strings.HasPrefix(message, "A connection error")) {
+					return
+				}
 				_, link, ok := strings.Cut(message, "\n")
 				if !ok || strings.Contains(message, "private-") || !strings.HasPrefix(link, google.Endpoint.AuthURL+"?") {
 					t.Fatal("unexpected browser instructions")
@@ -125,6 +134,10 @@ func TestLogin(t *testing.T) {
 					!strings.HasPrefix(redirect, "http://127.0.0.1:") || q.Get("include_granted_scopes") == "true" {
 					t.Fatal("unsafe authorization request")
 				}
+				if input != nil {
+					paste.Reset(redirect + "?state=" + state + "&code=private%2Dcode&scope=" + url.QueryEscape(scope) + "\r\n")
+					return
+				}
 				callback(t, redirect+"?state=wrong&code=private-foreign", 400)
 				if tc.name == "denied" {
 					callback(t, redirect+"?state="+state+"&error=access_denied&error_description=private-data", 400)
@@ -132,7 +145,7 @@ func TestLogin(t *testing.T) {
 					callback(t, redirect+"?state="+state+"&code=private-code", 200)
 				}
 			})
-			err := login(ctx, clientFile(t, desktop), out, 0, terminal)
+			err := login(ctx, clientFile(t, desktop), out, 0, terminal, input)
 			if tc.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tc.wantErr) || strings.Contains(err.Error(), "private-") {
 					t.Fatalf("unexpected error %v", err)
@@ -188,14 +201,14 @@ func callback(t *testing.T, address string, want int) {
 func TestRejectInvalidClientAndExistingOutput(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "adc.json")
 	for _, data := range []string{`{"web":{}}`, `{"type":"authorized_user"}`, `{"installed":{"client_id":"id"}}`, "invalid"} {
-		if err := login(t.Context(), clientFile(t, data), path, 0, io.Discard); err == nil || !strings.Contains(err.Error(), "Desktop app") {
+		if err := login(t.Context(), clientFile(t, data), path, 0, io.Discard, nil); err == nil || !strings.Contains(err.Error(), "Desktop app") {
 			t.Fatalf("expected desktop client validation, got %v", err)
 		}
 	}
 	if err := os.WriteFile(path, []byte("original"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := login(t.Context(), clientFile(t, desktop), path, 0, io.Discard); err == nil || !strings.Contains(err.Error(), "already exists") {
+	if err := login(t.Context(), clientFile(t, desktop), path, 0, io.Discard, nil); err == nil || !strings.Contains(err.Error(), "already exists") {
 		t.Fatalf("expected output conflict, got %v", err)
 	}
 	if err := save(path, credentials{}); !errors.Is(err, os.ErrExist) {
@@ -211,8 +224,50 @@ func TestCancelLogin(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	out := filepath.Join(t.TempDir(), "adc.json")
-	err := login(ctx, clientFile(t, desktop), out, 0, browser(func(string) { cancel() }))
+	err := login(ctx, clientFile(t, desktop), out, 0, browser(func(string) { cancel() }), nil)
 	if !errors.Is(err, context.Canceled) {
 		t.Fatal(fmt.Errorf("expected cancellation: %w", err))
+	}
+}
+
+func TestRedirectValidation(t *testing.T) {
+	const redirect = "http://127.0.0.1:51000/"
+	const query = "?state=valid&code=private-code"
+	for _, raw := range []string{
+		"private-code",
+		"https://127.0.0.1:51000/" + query,
+		"http://localhost:51000/" + query,
+		"http://127.0.0.1:51001/" + query,
+		"http://user@127.0.0.1:51000/" + query,
+		redirect + "some/path" + query,
+		redirect + "?state=wrong&code=private-code",
+		redirect + "?code=private-code",
+		redirect + query + "&code=duplicate",
+		redirect + query + "&state=duplicate",
+		redirect + query + "#fragment",
+		redirect + query + "%zz",
+	} {
+		if code, err := parseRedirect(raw, redirect, "valid"); code != "" || err != errInvalidRedirect {
+			t.Fatal("invalid redirect was accepted or its contents leaked")
+		}
+	}
+	for _, query := range []string{"?state=valid", "?state=valid&code=private-code&error=access_denied"} {
+		if code, err := parseRedirect(redirect+query, redirect, "valid"); code != "" || err != errDenied {
+			t.Fatal("missing or denied grant was accepted")
+		}
+	}
+}
+
+func TestManualInput(t *testing.T) {
+	if _, err := readRedirect(t.Context(), strings.NewReader("")); err == nil {
+		t.Fatal("accepted empty input")
+	}
+	r, w := io.Pipe()
+	defer r.Close()
+	defer w.Close()
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := readRedirect(ctx, r); !errors.Is(err, context.Canceled) {
+		t.Fatalf("unexpected cancellation result: %v", err)
 	}
 }

@@ -55,7 +55,7 @@ This builds the plugin under `bin/` and installs it in the current user's Terraf
 
 ### Colab-only login
 
-Use `colab-auth` on a trusted machine with a browser. It requests only [the Colab scope](https://developers.google.com/colab/api/reference/rest/v1beta/runtimes/create) (`https://www.googleapis.com/auth/colaboratory`). It uses Google's [Desktop OAuth flow](https://developers.google.com/identity/protocols/oauth2/native-app) with PKCE and a temporary loopback listener. It works independently of gcloud and leaves existing credentials in place.
+Use `colab-auth` on a trusted machine. It requests only [the Colab scope](https://developers.google.com/colab/api/reference/rest/v1beta/runtimes/create) (`https://www.googleapis.com/auth/colaboratory`) and uses Google's [Desktop OAuth flow](https://developers.google.com/identity/protocols/oauth2/native-app) with PKCE. It works independently of gcloud and leaves existing credentials in place.
 
 #### Set up Personal mode for one Google account
 
@@ -71,7 +71,7 @@ For a single-user Coder deployment, choose [Google's Personal mode](https://supp
 
 #### Generate credentials with colab-auth
 
-1. From the repository root, run the following commands.
+1. If your browser is on another machine, follow the [remote login instructions](#remote-login-without-a-tunnel). For a browser on the same machine, run the following commands from the repository root.
 
    ```sh
    make auth
@@ -81,7 +81,19 @@ For a single-user Coder deployment, choose [Google's Personal mode](https://supp
 2. Open the printed URL in a trusted browser on the same machine within ten minutes. Choose the account that owns your Colab units and approve access. The browser redirects to `127.0.0.1`. Check the terminal for the final result.
 3. The utility checks that both the initial and refreshed access tokens report exactly the Colab scope. It writes refreshable Application Default Credentials (ADC) to `$HOME/.config/colab/colab-adc.json` with private permissions on Unix. The OAuth client's project ID becomes the quota project. To choose another destination, supply `--output /secure/path/colab-adc.json`. Existing files are never overwritten.
 
-**Browser on another machine.** You can run the utility locally and securely transfer the generated ADC to the provisioner. Alternatively, forward a loopback port from the browser machine with `ssh -L 127.0.0.1:8765:127.0.0.1:8765 user@remote-host`. In that remote shell, run the command above with `--port 8765` and the remote path to the Desktop client JSON. Keep the tunnel open through login. Keep the callback private.
+#### Remote login without a tunnel
+
+1. Run the following command on the trusted remote machine with the Desktop client JSON. Build the utility with `make auth` first if needed.
+
+   ```sh
+   ./bin/colab-auth --manual --client-id-file /secure/desktop-client.json
+   ```
+
+2. Open the printed Google sign-in link on your browser machine and approve access within ten minutes.
+3. Expect a connection error when the browser redirects to `http://127.0.0.1:<port>/`. Copy the **entire URL** from the address bar, including the query string. Paste it at the waiting `colab-auth` prompt and press Enter. Terminal input is hidden. Keep the URL private and paste it only into the session you started.
+4. Check the terminal for the saved ADC path. Manual mode opens no listening port. It checks the exact redirect address and OAuth state locally before exchanging the code with Google.
+
+This workaround requires the browser to retain the redirect URL in its address bar. If it doesn't, run the default login on the browser machine and securely transfer the generated ADC to the provisioner.
 
 **Switching projects.** Run `colab-auth` with the new project's Desktop client JSON and a fresh output path. Update the provisioner's secret and clear any `GOOGLE_CLOUD_QUOTA_PROJECT` override pointing to the old project. Run the discovery check below before starting a workspace.
 
