@@ -5,3 +5,9 @@
 crash*.log
 /bin/
 /terraform-provider-colab
+/colab-auth
+client_secret*.json
+desktop-client.json
+colab-adc*.json
+.colab-adc-*
+application_default_credentials.json

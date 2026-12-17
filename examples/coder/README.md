@@ -11,7 +11,7 @@ This personal template starts one Linux amd64 agent in `/content`. The hardware 
 
 ## Deploy
 
-1. Follow the [provider installation and account check](../../README.md) on a dedicated provisioner. Restrict its use to the account owner. Anyone who can run arbitrary templates on a provisioner with personal ADC may be able to use those credentials and spend the owner's units.
+1. Install the provider on a dedicated provisioner and [sign in with colab-auth](../../README.md#colab-only-login). Mount the generated `colab-adc.json` there as a read-only secret. Set `GOOGLE_APPLICATION_CREDENTIALS` to its absolute path on the provisioner, unset `COLAB_ACCESS_TOKEN` and leave `provider "colab" {}` empty. Keep both JSON files outside this template. Restrict provisioner access to the account owner. Anyone able to run arbitrary templates there could use the credentials to access runtimes and spend units.
 2. Confirm you have a positive Colab compute unit balance. Review [Colab usage restrictions](https://research.google.com/colaboratory/faq.html) before using a remote shell or IDE. Adjust the hardware options in [main.tf](main.tf) to match the discovery output. An unavailable choice fails before allocation.
 3. Allow the provisioner to reach the Google API and the returned Colab Jupyter host over HTTPS and secure WebSockets. The runtime needs outbound access to the Coder deployment's advertised HTTPS URL to download and start the agent.
 4. Push this directory from the repository root with a logged-in Coder CLI.
