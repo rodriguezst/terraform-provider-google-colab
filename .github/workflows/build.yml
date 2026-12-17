@@ -1,0 +1,57 @@
+name: Build Linux binaries
+
+on:
+  push:
+    branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  build:
+    needs: checks
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build and package both binaries
+        env:
+          GOOS: linux
+          GOARCH: ${{ matrix.arch }}
+          CGO_ENABLED: '0'
+          GOFLAGS: -trimpath
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+            export VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          make package
+          cd dist
+          echo "### Linux $GOARCH SHA-256" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum *.zip *.tar.gz | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload provider ZIP
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/terraform-provider-colab_*_linux_${{ matrix.arch }}.zip
+          archive: false
+          if-no-files-found: error
+      - name: Upload auth utility
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/colab-auth_*_linux_${{ matrix.arch }}.tar.gz
+          archive: false
+          if-no-files-found: error

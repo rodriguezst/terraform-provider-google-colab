@@ -10,6 +10,28 @@ Google pools compute units from multiple sources. The [public API](https://devel
 
 **Stopping, replacing, deleting or losing the runtime erases its files.** Use external storage for source, datasets and checkpoints. Colab can reclaim a machine while Coder still shows the workspace as started. There is no keepalive or automatic reconnection service.
 
+## Install Linux binaries from GitHub Actions
+
+[Build Linux binaries](.github/workflows/build.yml) runs on pushes to `main`, version tags such as `v0.1.0`, and manual runs from the **Actions** tab. It runs the [pull request checks](.github/workflows/checks.yml) before building. The workflow uploads four separate artifacts to the run and records their SHA-256 checksums in the summary. It requires no Google credentials and publishes nothing to the Terraform Registry.
+
+Download the archives you need from a trusted run and compare their `sha256sum` output with the summary. Use `amd64` for x86-64 or `arm64` for AArch64. Tag builds use the version after `v`. Branch builds use the [Makefile](Makefile) default. Use a new version tag for each deployment and update the template's version constraint to match.
+
+**Provider.** Choose the architecture of the Coder provisioner running Terraform. As the Terraform user, copy the ZIP intact into the default filesystem mirror. This example installs version `0.1.0` on AMD64.
+
+```sh
+mirror="$HOME/.terraform.d/plugins/registry.terraform.io/rodriguezst/colab"
+mkdir -p "$mirror"
+cp terraform-provider-colab_0.1.0_linux_amd64.zip "$mirror/"
+```
+
+**Auth utility.** Choose the architecture of the machine where you sign in. From the repository root, extract the tarball and skip `make auth` in the login instructions. This example uses ARM64.
+
+```sh
+mkdir -p bin
+tar -xzf colab-auth_0.1.0_linux_arm64.tar.gz -C bin
+./bin/colab-auth --help
+```
+
 ## Install from source
 
 Use Go 1.26+, Terraform 1.11+ and Make. The examples use the local source address `rodriguezst/colab` and version `0.1.0`. No registry publication is required.

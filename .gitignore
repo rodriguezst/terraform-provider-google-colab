@@ -4,6 +4,7 @@
 *.tfvars
 crash*.log
 /bin/
+/dist/
 /terraform-provider-colab
 /colab-auth
 client_secret*.json
