@@ -10,11 +10,19 @@ Google pools compute units from multiple sources. The [public API](https://devel
 
 **Stopping, replacing, deleting or losing the runtime erases its files.** Use external storage for source, datasets and checkpoints. Colab can reclaim a machine while Coder still shows the workspace as started. There is no keepalive or automatic reconnection service.
 
-## Install Linux binaries from GitHub Actions
+## Install Linux binaries
+
+Download the provider and login utility from [GitHub Releases](https://github.com/rodriguezst/terraform-provider-google-colab/releases). To verify the downloads, save the release's `SHA256SUMS` alongside the archives and run `sha256sum --check --ignore-missing SHA256SUMS`. Check that every downloaded archive reports `OK`.
+
+### Build and release
 
 [Build Linux binaries](.github/workflows/build.yml) runs on pushes to `main`, version tags such as `v0.1.0`, and manual runs from the **Actions** tab. It runs the [pull request checks](.github/workflows/checks.yml) before building. The workflow uploads four separate artifacts to the run and records their SHA-256 checksums in the summary. It requires no Google credentials and publishes nothing to the Terraform Registry.
 
-Download the archives you need from a trusted run and compare their `sha256sum` output with the summary. Use `amd64` for x86-64 or `arm64` for AArch64. Tag builds use the version after `v`. Branch builds use the [Makefile](Makefile) default. Use a new version tag for each deployment and update the template's version constraint to match.
+Only a push of a tag matching `vMAJOR.MINOR.PATCH` publishes a GitHub Release. Once both builds succeed, the workflow attaches the four original archives and `SHA256SUMS` with automatically generated release notes. To release version `0.1.0` from the current commit, for example, run `git tag v0.1.0` and `git push origin v0.1.0`. Branch pushes and manual runs only upload Actions artifacts.
+
+### Choose the right archive
+
+Use `amd64` for x86-64 or `arm64` for AArch64. Tag builds use the version after `v`. Branch builds use the [Makefile](Makefile) default. Use a new version tag for each deployment and update the template's version constraint to match.
 
 **Provider.** Choose the architecture of the Coder provisioner running Terraform. As the Terraform user, copy the ZIP intact into the default filesystem mirror. This example installs version `0.1.0` on AMD64.
 
