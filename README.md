@@ -23,16 +23,36 @@ This builds the plugin under `bin/` and installs it in the current user's Terraf
 
 ## Authenticate and check access
 
-1. Enable the [Colab API](https://console.cloud.google.com/apis/library/colaboratory.googleapis.com) in a Google Cloud project. Configure OAuth consent for your account, create a **Desktop app** OAuth client and download its JSON outside this repository. The project identifies the API client and its quota. The OAuth user owns the runtime.
-2. Authorize the Colab scope with [Google Cloud CLI](https://docs.cloud.google.com/sdk/gcloud/reference/auth/application-default/login). This replaces your local Application Default Credentials (ADC). Use a dedicated configuration if you already rely on other ADC.
+1. Enable the [Colab API](https://console.cloud.google.com/apis/library/colaboratory.googleapis.com) in your Google Cloud project. Sign in with the account that owns your Colab units. The project identifies the API consumer for quota purposes. The OAuth user owns the runtime.
+2. Choose one [Google Cloud CLI login method](https://docs.cloud.google.com/sdk/gcloud/reference/auth/application-default/login). Both replace existing local Application Default Credentials (ADC). The CLI requires the broad `cloud-platform` scope for ADC. The [Colab API](https://developers.google.com/colab/api/reference/rest/v1beta/runtimes/create) also requires `colaboratory`.
+
+   **Remote workspace with a browser on another device.** Use the [built-in CLI client](https://github.com/googlecolab/google-colab-cli#global-options) to print a sign-in URL. Open it in your browser and paste the resulting code into the waiting workspace terminal.
+
+   ```sh
+   gcloud auth application-default login \
+     --no-launch-browser \
+     --scopes=https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/colaboratory
+   ```
+
+   **Your own OAuth client.** If the built-in client lacks access, configure OAuth consent for your account, create a **Desktop app** client and download its JSON outside this repository. The CLI rejects `--no-launch-browser` with `--client-id-file`.
 
    ```sh
    gcloud auth application-default login \
      --client-id-file=/secure/desktop-client.json \
-     --scopes=https://www.googleapis.com/auth/colaboratory
+     --scopes=https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/colaboratory
    ```
 
-3. Run the [discovery example](examples/discovery/main.tf). This reads your account without allocating a VM.
+   For a custom client on a remote provisioner, add `--no-browser` and follow the prompts using a trusted computer with a browser and the Google Cloud CLI installed. For either login method, Terraform can read ADC directly when it runs as the same user on the machine where you started login. Leave `COLAB_ACCESS_TOKEN` and `GOOGLE_APPLICATION_CREDENTIALS` unset for this flow.
+
+3. Set the [quota project](https://docs.cloud.google.com/docs/quotas/set-quota-project) in the environment that runs Terraform. Replace `YOUR_PROJECT_ID` with the project where you enabled the Colab API. This also resolves the HTTP 403 error about a missing quota project when login succeeds without one.
+
+   ```sh
+   export GOOGLE_CLOUD_QUOTA_PROJECT=YOUR_PROJECT_ID
+   ```
+
+   To save this setting in local ADC instead, run `gcloud auth application-default set-quota-project YOUR_PROJECT_ID`. Your account needs `serviceusage.services.use` on that project.
+
+4. Run the [discovery example](examples/discovery/main.tf). This reads your account without allocating a VM.
 
    ```sh
    terraform -chdir=examples/discovery init
@@ -42,6 +62,12 @@ This builds the plugin under `bin/` and installs it in the current user's Terraf
    Use an exact value from `eligible_specs`. The output `tier` is Google's Colab tier, which cannot verify an AI Pro grant or the remaining balance. For HTTP 403, check API access for the client project, the consent screen and the authorized scope. Resolve any project access restrictions with Google before attempting creation.
 
 Authentication precedence is the sensitive provider argument `access_token`, then `COLAB_ACCESS_TOKEN`, then ADC. A supplied OAuth access token cannot refresh itself. Use refreshable user ADC for long-lived provisioners. Mount the resulting **authorized user ADC file** as a restricted secret and set `GOOGLE_APPLICATION_CREDENTIALS` to its path on the provisioner. Keep the same account available for refresh and destroy. A service account does not inherit personal plan benefits.
+
+### Revoke and replace local credentials
+
+If you suspect a leak, run `gcloud auth application-default revoke` as the user who created the ADC. [This revokes the credentials and deletes the local file](https://docs.cloud.google.com/sdk/gcloud/reference/auth/application-default/revoke). Signing in again by itself only replaces the local file. [Revocation may take time to propagate](https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke).
+
+On a trusted machine, repeat the login and quota project steps, replace any copies mounted on provisioners, and run discovery to verify access. Review active runtimes in Colab separately.
 
 ## Minimal resource
 
